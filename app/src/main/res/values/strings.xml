@@ -40,7 +40,7 @@
     <string-array name="api">
         <item>https://tv.alenliao.fun/</item>
         <item>https://chhjb.github.io/cms-monitor/data/tvbox-sites-clean.json</item>
-        <item>https://raw.githubusercontent.com/meirichao/tvbox-pipeline/main/tvbox.json</item>
+        <item>https://cdn.jsdelivr.net/gh/meirichao/tvbox-pipeline@main/tvbox.json</item>
     </string-array>
 
     <!-- 与 api 一一对应；修改内置源时两处数组同步维护。 -->

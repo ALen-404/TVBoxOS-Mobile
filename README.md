@@ -13,7 +13,7 @@
 | --- | --- | --- |
 | 小廖主源 | `https://tv.alenliao.fun/` | 小廖提供的订阅配置。2026-12-27 检查：配置可正常拉取（39 个站点，全部为 Jar 源）。其 `spider` 指向的 `http://tv.laohu.cool/lh250711.jar` 已无法解析；App 内做了兼容，改用同 MD5 的公开镜像 `Grovin720/X/lh250711.jar` 下载，并按配置给出的 MD5 `9ab53f593c034c2b80cdc9f4c785a6f3` 校验后才加载。建议后端尽快把 spider 换到自己的稳定地址。 |
 | 绿色直连源 | `https://chhjb.github.io/cms-monitor/data/tvbox-sites-clean.json` | 来自公开项目 `chhjb/cms-monitor` 的「净版」订阅，排除了标注为黄色的源。全部是 type 1 直连 API，不依赖 JAR；当天更新，抽查 48/48 个接口返回正常 JSON 列表。 |
-| 周更测活源 | `https://raw.githubusercontent.com/meirichao/tvbox-pipeline/main/tvbox.json` | 来自公开项目 `meirichao/tvbox-pipeline`，每周自动测活直连采集站。12 个站点均为 type 1，不依赖 JAR；抽查 11/12 个接口正常，1 个超时。国内网络若无法访问 raw.githubusercontent.com，可切回其他源。 |
+| 周更测活源 | `https://cdn.jsdelivr.net/gh/meirichao/tvbox-pipeline@main/tvbox.json` | 来自公开项目 `meirichao/tvbox-pipeline`，每周自动测活直连采集站。12 个站点均为 type 1，不依赖 JAR；抽查 11/12 个接口正常，1 个超时。为方便国内网络，配置走 jsDelivr CDN（实测返回 6298 字节的最新 JSON）；若 CDN 不可用可切换其他源。 |
 
 说明：以上「正常/可用」仅指 2026-12-27 本机经代理做的 HTTP 与 JSON 格式抽查，不等于每个影片都能播，也不代表内容已获授权。第三方订阅由各自维护者控制，随时可能变更、失效或加入推广/违规内容；本项目与它们没有关联。配置里的 `ads` 广告域名会由 App 的广告过滤逻辑读取；不要把含不明 JAR 的订阅当作可信代码。
 
