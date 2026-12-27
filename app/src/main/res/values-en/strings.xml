@@ -1,5 +1,5 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
     <!-- ExpandableTextView 依赖自带 values-en/app_name，会盖掉英文系统下的应用名；显式覆盖为个人品牌。 -->
-    <string name="app_name">小廖自用</string>
+    <string name="app_name">自用</string>
 </resources>

@@ -1,4 +1,6 @@
-# 小廖自用 · TVBoxOS-Mobile 手机定制版
+# 自用 · TVBoxOS-Mobile 手机定制版
+
+作者：小廖
 
 这是一个**只在 Android 手机上使用**的个人定制分支，基于 XiaoRanLiu3119 的 MBox 手机版（TVBoxOS-Mobile）。
 保留原来的竖屏界面、底部导航、订阅/站点体系、点播与直播、投屏和本地播放；不把它改造成电视盒子版。当前内置 3 个订阅地址（2 个直连源 + 1 个带 Jar 的线路），但**不内置、不托管任何视频文件**，播放内容全部来自第三方站点。
@@ -36,15 +38,15 @@
 | `01c0d055` | 配置加载兼容性：跳过缺少 `key` / `type` / `api` 的残缺站点，避免整份配置解析失败 | `ApiConfig.parseJson` |
 | `a4fc6ee5` | 用 `UriUtil.resolve` 正确解析配置里的 `./`、`../` 相对路径 | `ApiConfig.fixContentPath` |
 
-## 小廖自用定制内容
+## 自用定制内容
 
-- 桌面显示名、启动页、通知渠道、远程页面与关于页品牌统一为「小廖自用」。
-- 独立包名 `com.xiaoliao.tvbox`，可与原版 MBox / TVBox 并存安装；代码包名不变，便于后续同步修复。
-- 个人版本号 `1.1.1-xiaoliao.3`（`versionCode 34`）。
+- 软件名统一为「自用」：桌面显示名、启动页标题、通知渠道、远程页面与关于页标题均不再带个人名字；作者「小廖」只标注在关于页和本说明中。
+- 独立技术包名沿用 `com.xiaoliao.tvbox`，可与原版 MBox / TVBox 并存安装并直接覆盖升级旧版；代码包名不变也便于同步修复，包名不属于界面品牌。
+- 个人版本号 `1.1.1-ziyong.4`（`versionCode 35`）。`xiaoliao.2`、`xiaoliao.3` 是历史版本名；CI 里的 `XIAOLIAO_*` Secrets 是沿用下来的技术标识。
 - 内置 3 个可直接切换的订阅并带有明确名称；升级时自动补齐，不重置已有个人配置，`rev 2` 迁移会清除旧版自动写入但不可用的 `tv.alenliao.fun` 并切到可用源。
 - 支持订阅内 `./`、`../` 相对地址解析（`spider`、站点 `jar`、type 3 的 JS 地址），用于兼容现代订阅配置，不再把相对路径直接交给网络层。
 - 下载带 MD5 的 spider JAR 后先校验摘要再加载，校验失败不会进入运行时。
-- 新图标与启动画面：珊瑚橙渐变的「廖」字图标 + 播放徽标；生成脚本为 `scripts/generate_brand_assets.py`。
+- 新图标与启动画面：图标改为无文字的珊瑚橙渐变底 + 中央圆形播放键，不再包含「廖」字或姓名；启动页标题为「自用」+ TVBox 手机版副标题。生成脚本为 `scripts/generate_brand_assets.py`。
 - 使用自己的发布签名；密钥与密码不入库。
 - 构建与 CI 更新为可用配置，继续只产出 **arm64-v8a、Android 7.0+** 的手机 APK。
 - 修复已失效的构建依赖：原 `DLNA-Cast:dlna-dmc:V1.0.0` 已从 JitPack 下架，迁移到同作者的 `DLNA-Cast:dmc:v2.0.0`，改写投屏调用（`connectDevice` → `SetAVTransportURI` → `Play`）、只搜索 MediaRenderer 并补充成功/失败提示；同时排除 Jetty 带入的重复旧 Servlet 类。

@@ -1,10 +1,11 @@
 #!/usr/bin/env python3
-"""生成「小廖自用」的品牌资源（需要 Pillow 与 numpy）。
+"""生成「自用」的品牌资源（需要 Pillow 与 numpy）。
 
 用法：python scripts/generate_brand_assets.py
 输出：
   app/src/main/res/drawable-xxxhdpi/app_icon.png
   app/src/main/res/drawable-xxhdpi/iv_splash.webp
+图标为无文字的渐变播放标志；启动页标题为「自用」。
 若系统没有微软雅黑，可通过环境变量 BRAND_FONT_BOLD / BRAND_FONT_REGULAR 指定字体文件。
 """
 
@@ -20,9 +21,8 @@ ROOT = Path(__file__).resolve().parents[1]
 ICON_PATH = ROOT / "app/src/main/res/drawable-xxxhdpi/app_icon.png"
 SPLASH_PATH = ROOT / "app/src/main/res/drawable-xxhdpi/iv_splash.webp"
 
-APP_NAME = "小廖自用"
+APP_NAME = "自用"
 TAGLINE = "TVBox 手机版 · 个人定制"
-ICON_CHAR = "廖"
 
 
 def font_path_from_env(env_key: str, candidates: list[str]) -> str:
@@ -44,8 +44,8 @@ def gradient(size: int, colors: tuple[tuple[int, int, int], ...]) -> Image.Image
     return Image.fromarray(np.uint8(np.clip(rgb, 0, 255)), "RGB").convert("RGBA")
 
 
-def make_icon(font_bold: str) -> Image.Image:
-    """512px 圆角应用图标：珊瑚橙渐变底 + 大字「廖」+ 播放徽标。"""
+def make_icon() -> Image.Image:
+    """512px 圆角应用图标：珊瑚橙渐变底 + 中央圆形播放键，不含任何文字。"""
     final_size = 512
     scale = 4
     size = final_size * scale
@@ -71,45 +71,56 @@ def make_icon(font_bold: str) -> Image.Image:
     )
     image = Image.alpha_composite(image, rim)
 
-    # 主字：微软雅黑粗体，带轻微投影，居中略上移给播放徽标留位
-    font = ImageFont.truetype(font_bold, int(size * 300 / 512))
-    text_layer = Image.new("RGBA", (size, size), (0, 0, 0, 0))
-    draw = ImageDraw.Draw(text_layer)
-    bbox = draw.textbbox((0, 0), ICON_CHAR, font=font)
-    pos = (
-        size / 2 - (bbox[0] + bbox[2]) / 2,
-        size / 2 - (bbox[1] + bbox[3]) / 2 - size * 0.022,
+    # 中央圆形播放键：暖白外环 + 深夜蓝渐变内盘 + 琥珀金三角
+    center = size // 2
+    radius = int(size * 0.30)
+    border = int(size * 0.018)
+    shadow = Image.new("RGBA", (size, size), (0, 0, 0, 0))
+    ImageDraw.Draw(shadow).ellipse(
+        (
+            center - radius - border,
+            center - radius - border + int(size * 0.018),
+            center + radius + border,
+            center + radius + border + int(size * 0.018),
+        ),
+        fill=(90, 15, 45, 105),
     )
-    shadow_layer = Image.new("RGBA", (size, size), (0, 0, 0, 0))
-    ImageDraw.Draw(shadow_layer).text(
-        (pos[0], pos[1] + size * 0.016), ICON_CHAR, font=font, fill=(66, 13, 35, 120)
+    shadow = shadow.filter(ImageFilter.GaussianBlur(size * 0.02))
+    image = Image.alpha_composite(image, shadow)
+    ImageDraw.Draw(image).ellipse(
+        (
+            center - radius - border,
+            center - radius - border,
+            center + radius + border,
+            center + radius + border,
+        ),
+        fill=(255, 247, 231, 250),
     )
-    shadow_layer = shadow_layer.filter(ImageFilter.GaussianBlur(size * 0.012))
-    text_layer = Image.alpha_composite(text_layer, shadow_layer)
-    ImageDraw.Draw(text_layer).text(pos, ICON_CHAR, font=font, fill=(255, 250, 240, 255))
-    image = Image.alpha_composite(image, text_layer)
 
-    # 右下播放徽标
-    draw = ImageDraw.Draw(image)
-    radius = int(size * 0.088)
-    bx = by = int(size * 0.795)
-    border = int(size * 0.009)
-    draw.ellipse(
-        (bx - radius - border, by - radius - border, bx + radius + border, by + radius + border),
-        fill=(255, 250, 240, 245),
+    disc = gradient(size, ((35, 27, 62), (24, 20, 47), (48, 30, 78)))
+    disc_mask = Image.new("L", (size, size), 0)
+    ImageDraw.Draw(disc_mask).ellipse(
+        (center - radius, center - radius, center + radius, center + radius), fill=255
     )
-    draw.ellipse(
-        (bx - radius, by - radius, bx + radius, by + radius), fill=(30, 22, 52, 255)
+    disc.putalpha(disc_mask)
+    image = Image.alpha_composite(image, disc)
+
+    # 播放三角视觉中心略向右移
+    tri_radius = radius * 0.47
+    px, py = center + tri_radius * 0.14, center
+    points = [
+        (px - tri_radius * 0.72, py - tri_radius),
+        (px - tri_radius * 0.72, py + tri_radius),
+        (px + tri_radius, py),
+    ]
+    tri_shadow = Image.new("RGBA", (size, size), (0, 0, 0, 0))
+    ImageDraw.Draw(tri_shadow).polygon(
+        [(x + int(size * 0.006), y + int(size * 0.012)) for x, y in points],
+        fill=(0, 0, 0, 80),
     )
-    tri = radius * 0.48
-    draw.polygon(
-        [
-            (bx - tri * 0.65, by - tri),
-            (bx - tri * 0.65, by + tri),
-            (bx + tri * 0.95, by),
-        ],
-        fill=(255, 205, 96, 255),
-    )
+    tri_shadow = tri_shadow.filter(ImageFilter.GaussianBlur(size * 0.007))
+    image = Image.alpha_composite(image, tri_shadow)
+    ImageDraw.Draw(image).polygon(points, fill=(255, 209, 102, 255))
 
     # 抗锯齿圆角裁切后缩采样
     mask = Image.new("L", (size, size), 0)
@@ -138,16 +149,16 @@ def make_splash(icon: Image.Image, font_bold: str, font_regular: str) -> Image.I
     canvas.alpha_composite(icon.resize((icon_size, icon_size), Image.LANCZOS), (icon_x, icon_y))
 
     draw = ImageDraw.Draw(canvas)
-    title_font = ImageFont.truetype(font_bold, 112)
+    title_font = ImageFont.truetype(font_bold, 138)
     bbox = draw.textbbox((0, 0), APP_NAME, font=title_font)
     draw.text(
-        ((width - (bbox[2] - bbox[0])) / 2 - bbox[0], 590 - bbox[1]),
+        ((width - (bbox[2] - bbox[0])) / 2 - bbox[0], 584 - bbox[1]),
         APP_NAME,
         font=title_font,
         fill=(31, 36, 61, 255),
     )
 
-    line_width, line_y = 48, 757
+    line_width, line_y = 48, 785
     draw.rounded_rectangle(
         ((width - line_width) // 2, line_y, (width + line_width) // 2, line_y + 6),
         radius=3,
@@ -157,7 +168,7 @@ def make_splash(icon: Image.Image, font_bold: str, font_regular: str) -> Image.I
     tagline_font = ImageFont.truetype(font_regular, 36)
     bbox = draw.textbbox((0, 0), TAGLINE, font=tagline_font)
     draw.text(
-        ((width - (bbox[2] - bbox[0])) / 2 - bbox[0], 790),
+        ((width - (bbox[2] - bbox[0])) / 2 - bbox[0], 818),
         TAGLINE,
         font=tagline_font,
         fill=(122, 128, 150, 255),
@@ -182,7 +193,7 @@ def main() -> None:
             "/System/Library/Fonts/PingFang.ttc",
         ],
     )
-    icon = make_icon(bold)
+    icon = make_icon()
     icon.save(ICON_PATH, optimize=True)
     splash = make_splash(icon, bold, regular)
     splash.save(SPLASH_PATH, format="WEBP", lossless=True, quality=100, method=6)

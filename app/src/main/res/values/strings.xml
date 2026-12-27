@@ -1,8 +1,9 @@
 <resources>
     <!--  app名称   -->
-    <string name="app_name">小廖自用</string>
+    <string name="app_name">自用</string>
 
-    <string name="about">小廖自用 · TVBox 手机版个人定制
+    <string name="about">自用 · TVBox 手机版个人定制
+        \n作者：小廖
         \n基于 MBox（TVBoxOS-Mobile）与上游 TVBoxOS 开源项目修改，遵循 AGPL-3.0 许可证。
         \n本定制版调整了名称、图标、包名与构建方式，保留手机版原有界面与功能，仅供个人学习、测试和自用。
         \n软件只提供播放展示功能，不提供、制作或传播任何影视资源、订阅源或插件，不对第三方内容负责；使用第三方订阅或插件前请自行确认其合法性与安全性。
