@@ -54,6 +54,10 @@ import java.util.regex.Pattern;
  * @description:
  */
 public class ApiConfig {
+    // tv.alenliao.fun 当前下发的 spider 仍指向已不解析的 tv.laohu.cool；改用字节一致的公开镜像，下载后仍按配置里的 MD5 校验。
+    private static final String DEAD_LAOHU_JAR_URL = "http://tv.laohu.cool/lh250711.jar";
+    private static final String LAOHU_JAR_MIRROR_URL = "https://raw.githubusercontent.com/Grovin720/X/main/lh250711.jar";
+
     private static ApiConfig instance;
     private LinkedHashMap<String, SourceBean> sourceBeanList;
     private SourceBean mHomeSource;
@@ -229,9 +233,14 @@ public class ApiConfig {
 
     public void loadJar(boolean useCache, String spider, LoadConfigCallback callback) {
         String[] urls = spider.split(";md5;");
-        String jarUrl = urls[0];
+        String jarUrl = urls[0].trim();
         String md5 = urls.length > 1 ? urls[1].trim() : "";
         File cache = new File(App.getInstance().getFilesDir().getAbsolutePath() + "/csp.jar");
+
+        if (DEAD_LAOHU_JAR_URL.equals(jarUrl)) {
+            LOG.i("老虎主源 spider 原地址已失效，改用 MD5 一致的镜像下载");
+            jarUrl = LAOHU_JAR_MIRROR_URL;
+        }
 
         if (!md5.isEmpty() || useCache) {
             if (cache.exists() && (useCache || MD5.getFileMd5(cache).equalsIgnoreCase(md5))) {
@@ -268,6 +277,10 @@ public class ApiConfig {
                 }
                 fos.flush();
                 fos.close();
+                if (!md5.isEmpty() && !MD5.getFileMd5(cache).equalsIgnoreCase(md5)) {
+                    cache.delete();
+                    throw new IllegalStateException("spider JAR MD5 校验失败");
+                }
                 return cache;
             }
 

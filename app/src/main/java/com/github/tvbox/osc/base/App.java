@@ -38,6 +38,7 @@ import me.jessyan.autosize.unit.Subunits;
  * @description:
  */
 public class App extends MultiDexApplication {
+    private static final int BUILTIN_SUBSCRIPTION_REV = 1;
     private static App instance;
 
     private static P2PClass p;
@@ -92,18 +93,53 @@ public class App extends MultiDexApplication {
 
     private void putDefaultApi() {
         String[] apis = getResources().getStringArray(R.array.api);
-        if(!Hawk.contains(HawkConfig.API_URL) && !Hawk.contains(HawkConfig.SUBSCRIPTIONS) && !TextUtils.isEmpty(apis[0])){
-            List<Subscription> subscriptions = new ArrayList<>();
-            for (int i = 0; i < apis.length; i++) {
-                if (i==0){
-                    subscriptions.add(new Subscription("订阅: 1", apis[0]).setChecked(true));
-                    Hawk.put(HawkConfig.API_URL,apis[0]);
-                }else {
-                    subscriptions.add(new Subscription("订阅: "+(i+1), apis[i]));
+        String[] apiNames = getResources().getStringArray(R.array.api_names);
+        if (apis.length == 0 || Hawk.get(HawkConfig.BUILTIN_SUBSCRIPTION_REV, 0) >= BUILTIN_SUBSCRIPTION_REV) {
+            return;
+        }
+
+        List<Subscription> subscriptions = Hawk.get(HawkConfig.SUBSCRIPTIONS, new ArrayList<Subscription>());
+        if (subscriptions == null) {
+            subscriptions = new ArrayList<>();
+        }
+        String currentApi = Hawk.get(HawkConfig.API_URL, "");
+        boolean hasSelected = false;
+        for (Subscription item : subscriptions) {
+            if (item != null && item.isChecked()) {
+                hasSelected = true;
+                break;
+            }
+        }
+
+        // 按 URL 去重后补充内置项。老用户升级时保留已有订阅和当前选中项；全新安装默认选中第一个内置源。
+        for (int i = 0; i < apis.length; i++) {
+            String url = apis[i] == null ? "" : apis[i].trim();
+            if (TextUtils.isEmpty(url)) {
+                continue;
+            }
+            boolean exists = false;
+            for (Subscription item : subscriptions) {
+                if (item != null && url.equals(item.getUrl() == null ? "" : item.getUrl().trim())) {
+                    exists = true;
+                    break;
                 }
             }
-            Hawk.put(HawkConfig.SUBSCRIPTIONS,subscriptions);
+            if (exists) {
+                continue;
+            }
+            String name = i < apiNames.length && !TextUtils.isEmpty(apiNames[i]) ? apiNames[i].trim() : "订阅: " + (i + 1);
+            boolean select = !hasSelected && TextUtils.isEmpty(currentApi);
+            subscriptions.add(new Subscription(name, url).setChecked(select));
+            if (select) {
+                currentApi = url;
+                hasSelected = true;
+            }
         }
+        Hawk.put(HawkConfig.SUBSCRIPTIONS, subscriptions);
+        if (!TextUtils.isEmpty(currentApi)) {
+            Hawk.put(HawkConfig.API_URL, currentApi);
+        }
+        Hawk.put(HawkConfig.BUILTIN_SUBSCRIPTION_REV, BUILTIN_SUBSCRIPTION_REV);
     }
 
     public static App getInstance() {

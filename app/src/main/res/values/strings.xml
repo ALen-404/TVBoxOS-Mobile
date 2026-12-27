@@ -36,7 +36,17 @@
         <item>https://doh.360.cn/dns-query</item>
     </string-array>
 
+    <!-- 内置订阅：第一项为「小廖自用」主源，默认选中；其余为内置备用源。 -->
     <string-array name="api">
-        <item />
+        <item>https://tv.alenliao.fun/</item>
+        <item>https://chhjb.github.io/cms-monitor/data/tvbox-sites-clean.json</item>
+        <item>https://raw.githubusercontent.com/meirichao/tvbox-pipeline/main/tvbox.json</item>
+    </string-array>
+
+    <!-- 与 api 一一对应；修改内置源时两处数组同步维护。 -->
+    <string-array name="api_names">
+        <item>小廖主源</item>
+        <item>绿色直连源</item>
+        <item>周更测活源</item>
     </string-array>
 </resources>

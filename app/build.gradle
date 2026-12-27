@@ -19,8 +19,8 @@ android {
         applicationId 'com.xiaoliao.tvbox'
         minSdkVersion 24
         targetSdkVersion 30
-        versionCode 32
-        versionName '1.1.1-xiaoliao.1'
+        versionCode 33
+        versionName '1.1.1-xiaoliao.2'
         multiDexEnabled true
         //设置room的Schema的位置
         javaCompileOptions {
