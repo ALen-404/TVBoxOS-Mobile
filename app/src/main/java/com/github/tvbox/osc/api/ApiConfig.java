@@ -40,6 +40,7 @@ import java.io.File;
 import java.io.FileInputStream;
 import java.io.FileOutputStream;
 import java.io.InputStreamReader;
+import java.net.URI;
 import java.util.ArrayList;
 import java.util.HashMap;
 import java.util.LinkedHashMap;
@@ -54,10 +55,6 @@ import java.util.regex.Pattern;
  * @description:
  */
 public class ApiConfig {
-    // tv.alenliao.fun 当前下发的 spider 仍指向已不解析的 tv.laohu.cool；改用字节一致的公开镜像，下载后仍按配置里的 MD5 校验。
-    private static final String DEAD_LAOHU_JAR_URL = "http://tv.laohu.cool/lh250711.jar";
-    private static final String LAOHU_JAR_MIRROR_URL = "https://raw.githubusercontent.com/Grovin720/X/main/lh250711.jar";
-
     private static ApiConfig instance;
     private LinkedHashMap<String, SourceBean> sourceBeanList;
     private SourceBean mHomeSource;
@@ -237,11 +234,6 @@ public class ApiConfig {
         String md5 = urls.length > 1 ? urls[1].trim() : "";
         File cache = new File(App.getInstance().getFilesDir().getAbsolutePath() + "/csp.jar");
 
-        if (DEAD_LAOHU_JAR_URL.equals(jarUrl)) {
-            LOG.i("老虎主源 spider 原地址已失效，改用 MD5 一致的镜像下载");
-            jarUrl = LAOHU_JAR_MIRROR_URL;
-        }
-
         if (!md5.isEmpty() || useCache) {
             if (cache.exists() && (useCache || MD5.getFileMd5(cache).equalsIgnoreCase(md5))) {
                 if (jarLoader.load(cache.getAbsolutePath())) {
@@ -317,10 +309,31 @@ public class ApiConfig {
         parseJson(apiUrl, sb.toString());
     }
 
+    /**
+     * 新版订阅常用 ./jar/xxx.jar、./lib/xxx.js 这类相对路径；以订阅地址为基准补全，避免把相对路径直接交给 OkHttp。
+     * 同时保留 ;md5;xxxx 后缀，供下载后的完整性校验使用。
+     */
+    private String resolveConfigRelativeUrl(String configUrl, String rawUrl) {
+        if (TextUtils.isEmpty(rawUrl) || TextUtils.isEmpty(configUrl)) {
+            return rawUrl;
+        }
+        if (!rawUrl.startsWith("./") && !rawUrl.startsWith("../")) {
+            return rawUrl;
+        }
+        try {
+            String[] parts = rawUrl.split(";md5;", 2);
+            String resolved = URI.create(configUrl).resolve(parts[0]).toString();
+            return parts.length > 1 ? resolved + ";md5;" + parts[1] : resolved;
+        } catch (Throwable th) {
+            LOG.e("解析订阅相对地址失败: " + rawUrl, th);
+            return rawUrl;
+        }
+    }
+
     private void parseJson(String apiUrl, String jsonStr) {
         JsonObject infoJson = new Gson().fromJson(jsonStr, JsonObject.class);
         // spider
-        spider = DefaultConfig.safeJsonString(infoJson, "spider", "");
+        spider = resolveConfigRelativeUrl(apiUrl, DefaultConfig.safeJsonString(infoJson, "spider", ""));
         // wallpaper
         wallpaper = DefaultConfig.safeJsonString(infoJson, "wallpaper", "");
         // 远端站点源
@@ -339,7 +352,11 @@ public class ApiConfig {
             sb.setKey(siteKey);
             sb.setName(obj.get("name").getAsString().trim());
             sb.setType(obj.get("type").getAsInt());
-            sb.setApi(obj.get("api").getAsString().trim());
+            String siteApi = obj.get("api").getAsString().trim();
+            if (sb.getType() == 3) {
+                siteApi = resolveConfigRelativeUrl(apiUrl, siteApi);
+            }
+            sb.setApi(siteApi);
             sb.setSearchable(DefaultConfig.safeJsonInt(obj, "searchable", 1));
             sb.setQuickSearch(DefaultConfig.safeJsonInt(obj, "quickSearch", 1));
             sb.setFilterable(DefaultConfig.safeJsonInt(obj, "filterable", 1));
@@ -349,7 +366,7 @@ public class ApiConfig {
             }else {
                 sb.setExt(DefaultConfig.safeJsonString(obj, "ext", ""));
             }
-            sb.setJar(DefaultConfig.safeJsonString(obj, "jar", ""));
+            sb.setJar(resolveConfigRelativeUrl(apiUrl, DefaultConfig.safeJsonString(obj, "jar", "")));
             sb.setPlayerType(DefaultConfig.safeJsonInt(obj, "playerType", -1));
             sb.setCategories(DefaultConfig.safeJsonStringList(obj, "categories"));
             sb.setClickSelector(DefaultConfig.safeJsonString(obj, "click", ""));

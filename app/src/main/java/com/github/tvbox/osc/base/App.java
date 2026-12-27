@@ -38,7 +38,9 @@ import me.jessyan.autosize.unit.Subunits;
  * @description:
  */
 public class App extends MultiDexApplication {
-    private static final int BUILTIN_SUBSCRIPTION_REV = 1;
+    // rev 2：移出已无法正常更新的 tv.alenliao.fun，并把受影响的旧安装切换到可用的内置源。
+    private static final int BUILTIN_SUBSCRIPTION_REV = 2;
+    private static final String RETIRED_BUILTIN_API = "https://tv.alenliao.fun/";
     private static App instance;
 
     private static P2PClass p;
@@ -94,7 +96,8 @@ public class App extends MultiDexApplication {
     private void putDefaultApi() {
         String[] apis = getResources().getStringArray(R.array.api);
         String[] apiNames = getResources().getStringArray(R.array.api_names);
-        if (apis.length == 0 || Hawk.get(HawkConfig.BUILTIN_SUBSCRIPTION_REV, 0) >= BUILTIN_SUBSCRIPTION_REV) {
+        int installedRev = Hawk.get(HawkConfig.BUILTIN_SUBSCRIPTION_REV, 0);
+        if (apis.length == 0 || installedRev >= BUILTIN_SUBSCRIPTION_REV) {
             return;
         }
 
@@ -103,10 +106,58 @@ public class App extends MultiDexApplication {
             subscriptions = new ArrayList<>();
         }
         String currentApi = Hawk.get(HawkConfig.API_URL, "");
+        if (currentApi == null) {
+            currentApi = "";
+        }
+        currentApi = currentApi.trim();
+
+        // rev 1 的旧安装曾自动写入 tv.alenliao.fun；升级到 rev 2 时移除该项，不碰用户后来手动添加或选中的其他订阅。
+        if (installedRev >= 1 && installedRev < 2) {
+            boolean removedSelected = false;
+            for (int i = subscriptions.size() - 1; i >= 0; i--) {
+                Subscription item = subscriptions.get(i);
+                if (item == null) {
+                    continue;
+                }
+                String url = item.getUrl() == null ? "" : item.getUrl().trim();
+                if (RETIRED_BUILTIN_API.equals(url)) {
+                    if (item.isChecked()) {
+                        removedSelected = true;
+                    }
+                    subscriptions.remove(i);
+                }
+            }
+            if (removedSelected || RETIRED_BUILTIN_API.equals(currentApi)) {
+                currentApi = "";
+            }
+        }
+
         boolean hasSelected = false;
+        String checkedUrl = "";
         for (Subscription item : subscriptions) {
             if (item != null && item.isChecked()) {
                 hasSelected = true;
+                checkedUrl = item.getUrl() == null ? "" : item.getUrl().trim();
+                break;
+            }
+        }
+        if (hasSelected && TextUtils.isEmpty(currentApi)) {
+            currentApi = checkedUrl;
+        }
+        // 旧安装里已经存在可用内置项时，新补入的内置项不能抢走默认选中；先让原有内置项保持优先。
+        boolean hasExistingBuiltin = false;
+        for (Subscription item : subscriptions) {
+            if (item == null) {
+                continue;
+            }
+            String itemUrl = item.getUrl() == null ? "" : item.getUrl().trim();
+            for (String api : apis) {
+                if (api != null && itemUrl.equals(api.trim())) {
+                    hasExistingBuiltin = true;
+                    break;
+                }
+            }
+            if (hasExistingBuiltin) {
                 break;
             }
         }
@@ -128,17 +179,45 @@ public class App extends MultiDexApplication {
                 continue;
             }
             String name = i < apiNames.length && !TextUtils.isEmpty(apiNames[i]) ? apiNames[i].trim() : "订阅: " + (i + 1);
-            boolean select = !hasSelected && TextUtils.isEmpty(currentApi);
+            boolean select = !hasSelected && !hasExistingBuiltin && TextUtils.isEmpty(currentApi);
             subscriptions.add(new Subscription(name, url).setChecked(select));
             if (select) {
                 currentApi = url;
                 hasSelected = true;
+                hasExistingBuiltin = true;
+            }
+        }
+
+        // 被移除的源恰好是当前源时，优先切到仍然存在的第一个内置源（正常即「绿色直连源」）。
+        if (!hasSelected && TextUtils.isEmpty(currentApi)) {
+            for (String api : apis) {
+                String url = api == null ? "" : api.trim();
+                if (TextUtils.isEmpty(url)) {
+                    continue;
+                }
+                for (Subscription item : subscriptions) {
+                    if (item != null && url.equals(item.getUrl() == null ? "" : item.getUrl().trim())) {
+                        item.setChecked(true);
+                        currentApi = url;
+                        break;
+                    }
+                }
+                if (!TextUtils.isEmpty(currentApi)) {
+                    break;
+                }
+            }
+            if (TextUtils.isEmpty(currentApi)) {
+                for (Subscription item : subscriptions) {
+                    if (item != null && !TextUtils.isEmpty(item.getUrl())) {
+                        item.setChecked(true);
+                        currentApi = item.getUrl().trim();
+                        break;
+                    }
+                }
             }
         }
         Hawk.put(HawkConfig.SUBSCRIPTIONS, subscriptions);
-        if (!TextUtils.isEmpty(currentApi)) {
-            Hawk.put(HawkConfig.API_URL, currentApi);
-        }
+        Hawk.put(HawkConfig.API_URL, currentApi);
         Hawk.put(HawkConfig.BUILTIN_SUBSCRIPTION_REV, BUILTIN_SUBSCRIPTION_REV);
     }
 
