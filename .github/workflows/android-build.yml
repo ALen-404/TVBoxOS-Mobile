@@ -33,7 +33,13 @@ jobs:
         # GitHub 的 ubuntu-latest 已预装 Android SDK 与 sdkmanager，直接安装本项目需要的版本。
         # 不再使用 setup-android@v3：它会调用已被移除的旧 "sdkmanager tools" 包。
         run: |
-          yes | sdkmanager "platforms;android-33" "build-tools;33.0.2"
+          SDK_ROOT="${ANDROID_SDK_ROOT:-/usr/local/lib/android/sdk}"
+          SDKMANAGER="$(find "$SDK_ROOT/cmdline-tools" -type f -name sdkmanager | sort -V | tail -1)"
+          echo "Android SDK: $SDK_ROOT"
+          echo "sdkmanager: $SDKMANAGER"
+          echo "ANDROID_HOME=$SDK_ROOT" >> "$GITHUB_ENV"
+          echo "ANDROID_SDK_ROOT=$SDK_ROOT" >> "$GITHUB_ENV"
+          yes | "$SDKMANAGER" "platforms;android-33" "build-tools;33.0.2"
 
       - name: Restore personal release signing
         env:
