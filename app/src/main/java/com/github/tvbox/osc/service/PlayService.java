@@ -32,7 +32,7 @@ import org.json.JSONObject;
 
 public class PlayService extends Service {
 
-    static String videoInfo = "MBox&&第一集";
+    static String videoInfo = "小廖自用&&第一集";
     private static MyVideoView videoView;
 
     public static void start(MyVideoView controller,String currentVideoInfo) {
@@ -54,7 +54,7 @@ public class PlayService extends Service {
         super.onCreate();
         EventBus.getDefault().register(this);
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
-            NotificationChannel notificationChannel = new NotificationChannel(CHANNEL_ID, "My Channel", NotificationManager.IMPORTANCE_DEFAULT);
+            NotificationChannel notificationChannel = new NotificationChannel(CHANNEL_ID, "小廖自用 · 播放", NotificationManager.IMPORTANCE_DEFAULT);
             NotificationManager notificationManager = (NotificationManager) getSystemService(NOTIFICATION_SERVICE);
             notificationManager.createNotificationChannel(notificationChannel);
         }

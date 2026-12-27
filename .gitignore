@@ -98,3 +98,8 @@ lint/tmp/
 /app/release/
 /.idea/
 *.jks
+
+# 小廖自用：个人签名与本地产物不入库
+/keystore/
+/keystore.properties
+/dist/

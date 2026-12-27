@@ -1,15 +1,26 @@
 apply plugin: 'com.android.application'
 apply plugin: 'org.jetbrains.kotlin.android'
 
+// 个人定制版签名：密钥、密码只保存在本机 keystore.properties（已被 .gitignore 忽略）。
+def keystorePropertiesFile = rootProject.file('keystore.properties')
+def keystoreProperties = new Properties()
+def hasReleaseSigning = keystorePropertiesFile.exists()
+if (hasReleaseSigning) {
+    keystorePropertiesFile.withInputStream { stream ->
+        keystoreProperties.load(stream)
+    }
+}
+
 android {
     compileSdkVersion 33
 
     defaultConfig {
-        applicationId 'com.github.tvbox.osc'
+        // 与上游 MBox / TVBox 并存安装，使用独立的个人包名。
+        applicationId 'com.xiaoliao.tvbox'
         minSdkVersion 24
         targetSdkVersion 30
-        versionCode 31
-        versionName '1.1.1'
+        versionCode 32
+        versionName '1.1.1-xiaoliao.1'
         multiDexEnabled true
         //设置room的Schema的位置
         javaCompileOptions {
@@ -30,7 +41,7 @@ android {
 
         // Apk 输出配置
         variant.outputs.all { output ->
-            outputFileName = 'MBox_v' + variant.versionName + '_' + variant.buildType.name
+            outputFileName = '小廖自用_v' + variant.versionName + '_' + variant.buildType.name
             if (variant.buildType.name == buildTypes.release.getName()) {
                 outputFileName += '_' + new Date().format("yyyyMMdd")
             }
@@ -43,21 +54,29 @@ android {
     }
 
     signingConfigs {
-        config {
-            keyAlias 'TVBoxOSC'
-            keyPassword 'TVBoxOSC'
-            storeFile file('..\\TVBoxOSC.jks')
-            storePassword 'TVBoxOSC'
+        if (hasReleaseSigning) {
+            release {
+                storeFile rootProject.file(keystoreProperties.getProperty('storeFile'))
+                storePassword keystoreProperties.getProperty('storePassword')
+                keyAlias keystoreProperties.getProperty('keyAlias')
+                keyPassword keystoreProperties.getProperty('keyPassword')
+                v1SigningEnabled true
+                v2SigningEnabled true
+            }
         }
     }
 
     buildTypes {
         debug {
-            signingConfig signingConfigs.config
+            if (hasReleaseSigning) {
+                signingConfig signingConfigs.release
+            }
         }
 
         release {
-            signingConfig signingConfigs.config
+            if (hasReleaseSigning) {
+                signingConfig signingConfigs.release
+            }
             minifyEnabled false
         }
     }
@@ -161,8 +180,11 @@ dependencies {
     implementation 'com.hyman:flowlayout-lib:1.1.2'
     //崩溃
     implementation project(":crash")
-    //dlna投屏
-    implementation 'com.github.devin1014.DLNA-Cast:dlna-dmc:V1.0.0'
+    // dlna投屏：JitPack 已下架旧坐标 dlna-dmc:V1.0.0，改用同作者 DLNA-Cast v2.0.0 的 dmc 模块。
+    // DLNA-Cast v2 的 Jetty 8 传递依赖带了一份旧 javax.servlet(3.0)，与它自己声明的 servlet-api 3.1 重复，排除旧那份。
+    implementation('com.github.devin1014.DLNA-Cast:dmc:v2.0.0') {
+        exclude group: 'org.eclipse.jetty.orbit', module: 'javax.servlet'
+    }
     // Lifecycles only (without ViewModel or LiveData)
     implementation "androidx.lifecycle:lifecycle-runtime-ktx:2.2.0"
 }

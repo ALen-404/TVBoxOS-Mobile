@@ -5,6 +5,7 @@ import android.net.Uri;
 import android.text.TextUtils;
 import android.util.Base64;
 
+import com.google.android.exoplayer2.util.UriUtil;
 import com.github.catvod.crawler.JarLoader;
 import com.github.catvod.crawler.JsLoader;
 import com.github.catvod.crawler.Spider;
@@ -19,6 +20,7 @@ import com.github.tvbox.osc.util.AES;
 import com.github.tvbox.osc.util.AdBlocker;
 import com.github.tvbox.osc.util.DefaultConfig;
 import com.github.tvbox.osc.util.HawkConfig;
+import com.github.tvbox.osc.util.LOG;
 import com.github.tvbox.osc.util.MD5;
 import com.github.tvbox.osc.util.VideoParseRuler;
 import com.google.gson.Gson;
@@ -314,6 +316,11 @@ public class ApiConfig {
             sourceBeanList.clear();
         for (JsonElement opt : infoJson.get("sites").getAsJsonArray()) {
             JsonObject obj = (JsonObject) opt;
+            // 上游 q215613905/TVBoxOS 提交 01c0d055：跳过缺少必备字段的站点，避免整份配置解析失败。
+            if (!obj.has("key") || !obj.has("type") || !obj.has("api")) {
+                LOG.i("跳过字段不完整的站点配置: " + obj);
+                continue;
+            }
             SourceBean sb = new SourceBean();
             String siteKey = obj.get("key").getAsString().trim();
             sb.setKey(siteKey);
@@ -804,12 +811,15 @@ public class ApiConfig {
     }
 
     String fixContentPath(String url, String content) {
-        if (content.contains("\"./")) {
+        // 上游 q215613905/TVBoxOS 提交 a4fc6ee5：正确解析 ./ 与 ../ 相对路径。
+        if (content.contains("\"./") || content.contains("\"../")) {
+            url = url.replace("file://", "clan://localhost/");
             if(!url.startsWith("http") && !url.startsWith("clan://")){
                 url = "http://" + url;
             }
             if(url.startsWith("clan://"))url=clanToAddress(url);
-            content = content.replace("./", url.substring(0,url.lastIndexOf("/") + 1));
+            content = content.replace("../", UriUtil.resolve(url, "../"));
+            content = content.replace("./", UriUtil.resolve(url, "./"));
         }
         return content;
     }

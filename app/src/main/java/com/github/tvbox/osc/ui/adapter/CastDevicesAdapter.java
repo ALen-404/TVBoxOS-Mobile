@@ -31,12 +31,9 @@ public class CastDevicesAdapter extends BaseQuickAdapter<Device, BaseViewHolder>
 
     @Override
     public void onDeviceAdded(Device<?, ?, ?> device) {
-        addData(device);
-    }
-
-    @Override
-    public void onDeviceUpdated(Device<?, ?, ?> device) {
-
+        if (device != null && !getData().contains(device)) {
+            addData(device);
+        }
     }
 
     @Override
